@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.1] - 2026-12-30
+
+### Added
+- Automatic deploy workflow `.github/workflows/deploy.yml`
+- Automatic build publishing to branch `gh-pages` on every push to `main`
+- This CHANGELOG.md file
+
+### Changed
+- `AGENTS.md`: documents the automated GitHub Pages flow via `gh-pages`
+
+## [1.0.0] - 2026-12-30
+
+### Added
+- PS2D cover (500×500) to 3D perspective (226×226) conversion
+- 100% client-side processing via Canvas API
+- Perspective with 4-point destination quad and textured triangle subdivision
+- Alpha blend of PNG overlays with transparency
+- Overlay selector with keyboard navigation (Tab, Arrows, Enter, Space)
+- Shortcuts: Ctrl/Cmd + Enter (generate), Escape (reset)
+- GitHub Pages support
+
+[1.0.1]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/RenanMsV/psx-cover-2d-to-3d/releases/tag/v1.0.0
+[SemVer]: https://semver.org

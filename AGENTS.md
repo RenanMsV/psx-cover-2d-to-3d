@@ -3,6 +3,9 @@
 ## Project Overview
 Converts PlayStation 2D covers (500x500) to 3D perspective covers (226x226) using pure Canvas API. 100% client-side, GitHub Pages compatible.
 
+## Language
+All project texts — code comments, documentation, commit messages, changelogs, and UI strings — must be in English.
+
 **Stack**: TypeScript + Vite + Vanilla JS (no framework). No runtime dependencies.
 
 ---
@@ -86,10 +89,36 @@ CONFIG, State, generateCover(), alphaBlend(), loadImage(), fileToDataURL(), show
 ---
 
 ## Deploy to GitHub Pages
+
+The deploy is **automated** via GitHub Actions on every push to branch `main`.
+
+### Flow
+1. Push to `main` triggers the workflow `.github/workflows/deploy.yml`
+2. The workflow runs `npm run build` (generates `dist/`)
+3. The content of `dist/` is published to branch `gh-pages` (via `peaceiris/actions-gh-pages`)
+4. GitHub Pages serves branch `gh-pages` from root `/`
+
+### Configuration on GitHub
+- Settings → Pages → Source: **Deploy from a branch** → branch `gh-pages`, folder `/ (root)`
+
+### Manual deploy (optional)
 ```bash
 npm run build
-git add dist/
-git commit -m "Deploy build"
-git push origin main
 ```
-Settings → Pages → Source: Deploy from branch → `main` / `/dist`
+The `workflow_dispatch` workflow allows running the deploy manually from the GitHub Actions tab.
+
+### Notes
+- Branch `gh-pages` contains **only** the static build files (`dist/`).
+- `dist/` is in `.gitignore`, so `main` is not polluted by the build.
+- CORS: local development still requires a server (`npm run dev`), not `file://`.
+
+---
+
+## Commits
+
+**Do not commit in this repository.** The local environment requires an SSH password for push, which blocks the commit/push flow.
+
+If a commit is **expressly requested**:
+1. Do not commit yourself.
+2. Ask the agent to send the **commit message in English**.
+3. The user performs the commit and push manually on their machine.
