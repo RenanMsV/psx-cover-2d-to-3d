@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Automatic GitHub repository link and app version in the footer: `vite.config.ts` resolves the repository URL at build time from `GITHUB_REPOSITORY` (set by GitHub Actions) with fallback to `git remote get-url origin` (parser ignores the host, accepting HTTPS, SSH, and aliased remotes), reads the version from `package.json`, and injects both into the footer of `src/index.html` via a `transformIndexHtml` plugin — forks publish their own repository link with no hardcoded URL, and the footer degrades to plain text (no link) when the repository cannot be detected, e.g. a build from a downloaded ZIP without `.git`
+
 ### Fixed
 - `npx tsc --noEmit` failing on TypeScript 7: removed the `baseUrl` option (removed in TS 7, TS5102) from `tsconfig.json` and made `paths` relative (`"@/*": ["./src/*"]`, TS5090), which unblocked type checking and surfaced masked errors in `src/app.ts` — added the `Window.PSXCovers` global augmentation (`PSXCoversAPI`), used `querySelectorAll<HTMLElement>('.overlay-option')` so `dataset` is available in `selectOverlay()`, and added `as const` to the drag events array so `addEventListener` resolves the `DragEvent` overload. Type-only/config changes, no runtime behavior change
 
