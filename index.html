@@ -6,8 +6,8 @@
     <meta name="description" content="Transform PlayStation 2D covers into 3D covers with perspective">
     <title>PSX Covers - 2D to 3D</title>
     <link rel="icon" type="image/png" href="/overlays/default.png">
-  <script type="module" crossorigin src="/assets/index-BeRDROfP.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-B-za1bx4.css">
+  <script type="module" crossorigin src="/assets/index-CQupT1Uw.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-6JJ7i5A0.css">
 </head>
 <body>
     <div class="app-container">
@@ -40,6 +40,12 @@
                     </div>
                 </div>
                 <div class="image-info hidden" id="baseImageInfo"></div>
+                <div class="url-input-group">
+                    <label for="baseImageUrlInput" class="url-label">Or load from a link:</label>
+                    <input type="url" id="baseImageUrlInput" placeholder="https://example.com/cover.png" aria-label="Image URL">
+                    <button type="button" class="btn-primary" id="baseImageUrlBtn">Load from URL</button>
+                    <span class="hint">The image must allow CORS to be processed</span>
+                </div>
             </section>
 
             <!-- Overlay selection section -->
