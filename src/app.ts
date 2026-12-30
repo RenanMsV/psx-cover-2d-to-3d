@@ -103,25 +103,25 @@ const CONFIG: Config = {
     DEFAULT: {
       id: 'DEFAULT',
       label: 'Default',
-      file: '/overlays/default.png',
+      file: 'overlays/default.png',
       color: 'var(--color-overlay-default)'
     },
     SIDE_LOGO: {
       id: 'SIDE_LOGO',
       label: 'Side Logo',
-      file: '/overlays/side_logo.png',
+      file: 'overlays/side_logo.png',
       color: 'var(--color-overlay-side)'
     },
     GREATEST_HITS: {
       id: 'GREATEST_HITS',
       label: 'Greatest Hits',
-      file: '/overlays/greatest_hits.png',
+      file: 'overlays/greatest_hits.png',
       color: 'var(--color-overlay-gh)'
     },
     GREATEST_HITS_NO_COLUMN: {
       id: 'GREATEST_HITS_NO_COLUMN',
       label: 'Greatest Hits (No Column)',
-      file: '/overlays/greatest_hits_no_column.png',
+      file: 'overlays/greatest_hits_no_column.png',
       color: 'var(--color-overlay-ghnc)'
     }
   },

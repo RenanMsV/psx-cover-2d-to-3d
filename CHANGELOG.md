@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-30
+
+### Fixed
+- Bump Node.js from 20 to 24 in deploy workflow and README to avoid the Node.js 20 deprecation warning on GitHub Actions runners
+- Use relative paths for overlays and favicon, and set Vite `base` to `/psx-cover-2d-to-3d/` in production, so assets load from the GitHub Pages project subdirectory instead of the domain root
+
 ## [1.0.2] - 2026-12-30
 
 ### Added
@@ -36,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shortcuts: Ctrl/Cmd + Enter (generate), Escape (reset)
 - GitHub Pages support
 
+[1.0.3]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/RenanMsV/psx-cover-2d-to-3d/releases/tag/v1.0.0
