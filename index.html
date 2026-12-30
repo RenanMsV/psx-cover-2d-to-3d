@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Transform PlayStation 2D covers into 3D covers with perspective">
+    <title>PSX Covers - 2D to 3D</title>
+    <link rel="icon" type="image/png" href="/overlays/default.png">
+  <script type="module" crossorigin src="/assets/index-BeRDROfP.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-B-za1bx4.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>PSX Covers</h1>
+            <p class="subtitle">Transform 2D covers into 3D with perspective</p>
+        </header>
+
+        <main class="app-main">
+            <!-- Base image upload section -->
+            <section class="panel" id="base-image-panel">
+                <h2>1. Base Image (500x500)</h2>
+                <div class="drop-zone" id="dropZone">
+                    <input type="file" id="baseImageInput" accept="image/*" hidden>
+                    <div class="drop-zone-content" id="dropZoneContent">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                        <p>Drag an image here or <button type="button" id="browseBtn">click to select</button></p>
+                        <span class="hint">PNG, JPG, WebP • Recommended: 500x500px</span>
+                    </div>
+                    <div class="preview-container hidden" id="basePreviewContainer">
+                        <img id="basePreview" alt="Base image preview">
+                        <button type="button" class="btn-remove" id="removeBaseBtn" aria-label="Remove image">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="image-info hidden" id="baseImageInfo"></div>
+            </section>
+
+            <!-- Overlay selection section -->
+            <section class="panel" id="overlay-panel">
+                <h2>2. Cover Style (Overlay)</h2>
+                <div class="overlay-options" id="overlayOptions">
+                    <!-- Populated via JS -->
+                </div>
+                <div class="custom-overlay hidden" id="customOverlayContainer">
+                    <label for="customOverlayInput">Custom overlay (PNG with transparency):</label>
+                    <input type="file" id="customOverlayInput" accept="image/png" hidden>
+                    <button type="button" class="btn-secondary" id="customOverlayBtn">Select file</button>
+                    <span class="file-name hidden" id="customOverlayName"></span>
+                </div>
+            </section>
+
+            <!-- Generation section -->
+            <section class="panel" id="generate-panel">
+                <h2>3. Generate 3D Cover</h2>
+                <button type="button" class="btn-primary btn-lg" id="generateBtn" disabled>
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>Generate 3D Cover</span>
+                </button>
+                <p class="generate-hint" id="generateHint">Select a base image and an overlay to enable</p>
+            </section>
+        </main>
+
+        <!-- Result area -->
+        <section class="panel result-panel hidden" id="resultPanel">
+            <h2>Result</h2>
+            <div class="result-container">
+                <canvas id="resultCanvas"></canvas>
+                <div class="result-actions">
+                    <button type="button" class="btn-primary" id="downloadBtn">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                        Download PNG
+                    </button>
+                    <button type="button" class="btn-secondary" id="newBtn">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                        New Cover
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Toast notifications -->
+        <div class="toast-container" id="toastContainer"></div>
+    </div>
+
+    <footer class="app-footer">
+        <p>Made for the PSX community • <a href="https://github.com" target="_blank" rel="noopener">GitHub</a></p>
+    </footer>
+
+</body>
+</html>
