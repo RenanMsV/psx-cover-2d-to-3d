@@ -126,6 +126,15 @@ body {
     font-weight: 400;
 }
 
+.example-image {
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    height: auto;
+    margin: var(--space-lg) auto 0;
+    filter: drop-shadow(0 0 12px rgba(125, 139, 251, 0.5)) drop-shadow(0 0 32px rgba(163, 113, 247, 0.35));
+}
+
 .app-main {
     display: flex;
     flex-direction: column;
