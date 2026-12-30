@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-30
+
+### Added
+- Option to load base image via link (URL input field + "Load from URL" button)
+- `handleBaseImageUrl()` function with Enter key support
+- Unit tests for URL loading flow (`tests/unit/urlLoad.test.ts`)
+
+### Changed
+- `tests/setup.ts`: mock `window.scrollTo` (not implemented in JSDOM)
+
 ## [1.0.1] - 2026-12-30
 
 ### Added
@@ -26,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shortcuts: Ctrl/Cmd + Enter (generate), Escape (reset)
 - GitHub Pages support
 
+[1.0.2]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/RenanMsV/psx-cover-2d-to-3d/releases/tag/v1.0.0
 [SemVer]: https://semver.org

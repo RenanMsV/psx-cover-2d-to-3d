@@ -45,6 +45,8 @@ interface DOMElements {
   dropZoneContent: HTMLElement;
   baseImageInput: HTMLInputElement;
   browseBtn: HTMLButtonElement;
+  baseImageUrlInput: HTMLInputElement;
+  baseImageUrlBtn: HTMLButtonElement;
   basePreviewContainer: HTMLElement;
   basePreview: HTMLImageElement;
   removeBaseBtn: HTMLButtonElement;
@@ -487,6 +489,8 @@ const Elements: DOMElements = {
   dropZoneContent: document.getElementById('dropZoneContent') as HTMLElement,
   baseImageInput: document.getElementById('baseImageInput') as HTMLInputElement,
   browseBtn: document.getElementById('browseBtn') as HTMLButtonElement,
+  baseImageUrlInput: document.getElementById('baseImageUrlInput') as HTMLInputElement,
+  baseImageUrlBtn: document.getElementById('baseImageUrlBtn') as HTMLButtonElement,
   basePreviewContainer: document.getElementById('basePreviewContainer') as HTMLElement,
   basePreview: document.getElementById('basePreview') as HTMLImageElement,
   removeBaseBtn: document.getElementById('removeBaseBtn') as HTMLButtonElement,
@@ -581,6 +585,27 @@ async function handleBaseImageFile(file: File): Promise<void> {
   }
 }
 
+async function handleBaseImageUrl(url: string): Promise<void> {
+  try {
+    const img = await loadImage(url);
+
+    State.baseImage = img;
+    State.baseFile = null;
+
+    Elements.basePreview.src = url;
+    Elements.dropZone.classList.add('has-image');
+    Elements.dropZoneContent.classList.add('hidden');
+    Elements.basePreviewContainer.classList.remove('hidden');
+    Elements.baseImageInfo.classList.remove('hidden');
+    Elements.baseImageInfo.textContent = `${url} • ${img.width}×${img.height}px`;
+
+    checkGenerateReady();
+    showToast('Base image loaded from URL', 'success');
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Failed to load image from URL', 'error');
+  }
+}
+
 function removeBaseImage(): void {
   State.baseImage = null;
   State.baseFile = null;
@@ -589,6 +614,7 @@ function removeBaseImage(): void {
   Elements.basePreviewContainer.classList.add('hidden');
   Elements.baseImageInfo.classList.add('hidden');
   Elements.baseImageInput.value = '';
+  Elements.baseImageUrlInput.value = '';
   checkGenerateReady();
 }
 
@@ -711,6 +737,7 @@ function resetApp(): void {
   Elements.basePreviewContainer.classList.add('hidden');
   Elements.baseImageInfo.classList.add('hidden');
   Elements.baseImageInput.value = '';
+  Elements.baseImageUrlInput.value = '';
   Elements.customOverlayContainer.classList.add('hidden');
   Elements.customOverlayName.classList.add('hidden');
   Elements.customOverlayName.textContent = '';
@@ -745,6 +772,23 @@ function setupEventListeners(): void {
     const target = e.target as HTMLInputElement;
     if (target.files?.[0]) {
       handleBaseImageFile(target.files[0]);
+    }
+  });
+
+  Elements.baseImageUrlBtn.addEventListener('click', () => {
+    const url = Elements.baseImageUrlInput.value.trim();
+    if (url) {
+      handleBaseImageUrl(url);
+    }
+  });
+
+  Elements.baseImageUrlInput.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const url = Elements.baseImageUrlInput.value.trim();
+      if (url) {
+        handleBaseImageUrl(url);
+      }
     }
   });
 
@@ -853,6 +897,7 @@ export {
   selectOverlay,
   checkGenerateReady,
   handleBaseImageFile,
+  handleBaseImageUrl,
   handleCustomOverlay,
   generateCoverHandler,
   downloadResult,

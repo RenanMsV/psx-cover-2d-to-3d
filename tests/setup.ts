@@ -42,6 +42,9 @@ global.CanvasRenderingContext2D = ctx.constructor as any;
 global.requestAnimationFrame = vi.fn((cb) => setTimeout(cb, 16));
 global.cancelAnimationFrame = vi.fn((id) => clearTimeout(id));
 
+// Mock window.scrollTo (not implemented in JSDOM)
+global.window.scrollTo = vi.fn();
+
 // Mock FileReader for async file reading
 const originalFileReader = global.FileReader;
 global.FileReader = class extends originalFileReader {
@@ -115,6 +118,8 @@ function createMockElements() {
     dropZoneContent: document.createElement('div'),
     baseImageInput: document.createElement('input'),
     browseBtn: document.createElement('button'),
+    baseImageUrlInput: document.createElement('input'),
+    baseImageUrlBtn: document.createElement('button'),
     basePreviewContainer: document.createElement('div'),
     basePreview: document.createElement('img'),
     removeBaseBtn: document.createElement('button'),
@@ -139,6 +144,8 @@ function createMockElements() {
   elements.dropZoneContent.id = 'dropZoneContent';
   elements.baseImageInput.id = 'baseImageInput';
   elements.browseBtn.id = 'browseBtn';
+  elements.baseImageUrlInput.id = 'baseImageUrlInput';
+  elements.baseImageUrlBtn.id = 'baseImageUrlBtn';
   elements.basePreviewContainer.id = 'basePreviewContainer';
   elements.basePreview.id = 'basePreview';
   elements.removeBaseBtn.id = 'removeBaseBtn';
