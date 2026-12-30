@@ -197,13 +197,8 @@ const resultCanvas = await PSXCovers.generateCover(baseImg, overlayImg);
    NEW_OVERLAY: {
        id: 'NEW_OVERLAY',
        label: 'Display Name',
-       file: 'overlays/new_overlay.png',
-       color: 'var(--color-overlay-new)' // Add to CSS
+       file: 'overlays/new_overlay.png'
    }
-   ```
-3. Add color to `:root` in `style.css`:
-   ```css
-   --color-overlay-new: #your-color;
    ```
 
 ## 🐛 Troubleshooting

@@ -65,7 +65,6 @@ CONFIG, State, generateCover(), alphaBlend(), loadImage(), fileToDataURL(), show
 ## Adding Overlays
 1. Add PNG to `public/overlays/new_overlay.png`
 2. Edit `CONFIG.OVERLAYS` in `app.ts`
-3. Add `--color-overlay-new` to `:root` in `style.css`
 
 ---
 

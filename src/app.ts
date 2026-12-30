@@ -17,7 +17,6 @@ interface OverlayConfig {
   id: string;
   label: string;
   file: string;
-  color: string;
 }
 
 interface Config {
@@ -103,26 +102,22 @@ const CONFIG: Config = {
     DEFAULT: {
       id: 'DEFAULT',
       label: 'Default',
-      file: 'overlays/default.png',
-      color: 'var(--color-overlay-default)'
+      file: 'overlays/default.png'
     },
     SIDE_LOGO: {
       id: 'SIDE_LOGO',
       label: 'Side Logo',
-      file: 'overlays/side_logo.png',
-      color: 'var(--color-overlay-side)'
+      file: 'overlays/side_logo.png'
     },
     GREATEST_HITS: {
       id: 'GREATEST_HITS',
       label: 'Greatest Hits',
-      file: 'overlays/greatest_hits.png',
-      color: 'var(--color-overlay-gh)'
+      file: 'overlays/greatest_hits.png'
     },
     GREATEST_HITS_NO_COLUMN: {
       id: 'GREATEST_HITS_NO_COLUMN',
       label: 'Greatest Hits (No Column)',
-      file: 'overlays/greatest_hits_no_column.png',
-      color: 'var(--color-overlay-ghnc)'
+      file: 'overlays/greatest_hits_no_column.png'
     }
   },
   ACCEPTED_TYPES: ['image/png', 'image/jpeg', 'image/webp'],
@@ -521,7 +516,6 @@ function initOverlayOptions(): void {
     const option = document.createElement('div');
     option.className = 'overlay-option' + (id === State.selectedOverlay ? ' selected' : '');
     option.dataset.overlay = id;
-    option.style.setProperty('--option-color', overlay.color);
     option.tabIndex = 0;
     option.setAttribute('role', 'radio');
     option.setAttribute('aria-checked', String(id === State.selectedOverlay));

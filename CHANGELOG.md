@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-30
+
+### Changed
+- Centered the "Generate 3D Cover" button and its hint in the generate panel via a centered flex layout on `#generate-panel`
+
+### Removed
+- Per-overlay accent color feature: `color` field removed from `OverlayConfig` and all `CONFIG.OVERLAYS` entries in `src/app.ts`, `--option-color` no longer set in `initOverlayOptions()`, and the `--color-overlay-*` CSS variables, accent-bar `::before` rules, and `[data-overlay]` color rules removed from `src/style.css`
+- Overlay-color setup steps from the overlay documentation in `README.md` and `AGENTS.md`
+
 ## [1.0.3] - 2026-12-30
 
 ### Fixed
@@ -42,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shortcuts: Ctrl/Cmd + Enter (generate), Escape (reset)
 - GitHub Pages support
 
+[1.0.4]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.0...v1.0.1
