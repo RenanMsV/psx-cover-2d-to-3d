@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-30
+
 ### Added
 - Automatic GitHub repository link and app version in the footer: `vite.config.ts` resolves the repository URL at build time from `GITHUB_REPOSITORY` (set by GitHub Actions) with fallback to `git remote get-url origin` (parser ignores the host, accepting HTTPS, SSH, and aliased remotes), reads the version from `package.json`, and injects both into the footer of `src/index.html` via a `transformIndexHtml` plugin — forks publish their own repository link with no hardcoded URL, and the footer degrades to plain text (no link) when the repository cannot be detected, e.g. a build from a downloaded ZIP without `.git`
+- Example image in the header: `public/2d-3d-example.webp` (2D cover → 3D cover) displayed below the title/subtitle and before the upload section in `src/index.html`, styled in `src/style.css` via `.example-image` (responsive, `max-width: 320px`, centered) with a `drop-shadow` glow that follows the image's alpha contour instead of a rectangular shadow, in blue-violet tones matching the title gradient
+
+### Changed
+- Header subtitle changed from "Transform 2D covers into 3D with perspective" to "Transform 2D covers into 3D covers" in `src/index.html`
 
 ### Fixed
 - `npx tsc --noEmit` failing on TypeScript 7: removed the `baseUrl` option (removed in TS 7, TS5102) from `tsconfig.json` and made `paths` relative (`"@/*": ["./src/*"]`, TS5090), which unblocked type checking and surfaced masked errors in `src/app.ts` — added the `Window.PSXCovers` global augmentation (`PSXCoversAPI`), used `querySelectorAll<HTMLElement>('.overlay-option')` so `dataset` is available in `selectOverlay()`, and added `as const` to the drag events array so `addEventListener` resolves the `DragEvent` overload. Type-only/config changes, no runtime behavior change
@@ -59,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shortcuts: Ctrl/Cmd + Enter (generate), Escape (reset)
 - GitHub Pages support
 
-[Unreleased]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.1...v1.0.2
