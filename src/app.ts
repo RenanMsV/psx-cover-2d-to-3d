@@ -84,6 +84,12 @@ interface PSXCoversAPI {
   ) => HTMLCanvasElement;
 }
 
+declare global {
+  interface Window {
+    PSXCovers: PSXCoversAPI;
+  }
+}
+
 // ========================================
 // Configuration & Constants
 // ========================================
@@ -546,7 +552,7 @@ function selectOverlay(id: string): void {
   Elements.customOverlayName.classList.add('hidden');
   Elements.customOverlayName.textContent = '';
 
-  document.querySelectorAll('.overlay-option').forEach(opt => {
+  document.querySelectorAll<HTMLElement>('.overlay-option').forEach(opt => {
     const isSelected = opt.dataset.overlay === id;
     opt.classList.toggle('selected', isSelected);
     opt.setAttribute('aria-checked', String(isSelected));
@@ -786,7 +792,7 @@ function setupEventListeners(): void {
     }
   });
 
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+  (['dragenter', 'dragover', 'dragleave', 'drop'] as const).forEach(eventName => {
     Elements.dropZone.addEventListener(eventName, (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
