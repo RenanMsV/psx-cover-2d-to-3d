@@ -12,7 +12,7 @@ Transforms PlayStation 2D covers (500x500) into 3D covers with perspective, runn
 
 ## 🚀 Online Demo
 
-> After deploying to GitHub Pages: `https://your-username.github.io/psx-cover-2d-to-3d`
+> Deployed to: `https://renanmsv.github.io/psx-cover-2d-to-3d`
 
 ## ✨ Features
 
