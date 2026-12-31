@@ -4,6 +4,8 @@
  * Compatible with GitHub Pages
  */
 
+import JSZip from 'jszip';
+
 // ========================================
 // Types
 // ========================================
@@ -27,9 +29,28 @@ interface Config {
   OVERLAYS: Record<string, OverlayConfig>;
   ACCEPTED_TYPES: string[];
   MAX_FILE_SIZE: number;
+  MAX_BATCH_FILES: number;
+  MAX_BATCH_TOTAL_SIZE: number;
 }
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
+
+type AppMode = 'single' | 'batch';
+
+type BatchItemStatus = 'pending' | 'processing' | 'done' | 'error';
+
+interface BatchItem {
+  file: File;
+  relativePath: string;
+  status: BatchItemStatus;
+  error?: string;
+  invalid?: boolean;
+}
+
+interface IncomingFile {
+  file: File;
+  relativePath: string;
+}
 
 interface AppState {
   baseImage: HTMLImageElement | null;
@@ -37,19 +58,41 @@ interface AppState {
   selectedOverlay: string;
   customOverlay: HTMLImageElement | null;
   resultCanvas: HTMLCanvasElement | null;
+  mode: AppMode;
+  batchItems: BatchItem[];
+  batchZipBlob: Blob | null;
+  batchProcessing: boolean;
+  batchCancelled: boolean;
 }
 
 interface DOMElements {
   dropZone: HTMLElement;
   dropZoneContent: HTMLElement;
+  dropZonePrompt: HTMLElement;
+  dropHint: HTMLElement;
   baseImageInput: HTMLInputElement;
   browseBtn: HTMLButtonElement;
+  baseImageUrlGroup: HTMLElement;
   baseImageUrlInput: HTMLInputElement;
   baseImageUrlBtn: HTMLButtonElement;
   basePreviewContainer: HTMLElement;
   basePreview: HTMLImageElement;
   removeBaseBtn: HTMLButtonElement;
   baseImageInfo: HTMLElement;
+  modeSingleBtn: HTMLButtonElement;
+  modeBatchBtn: HTMLButtonElement;
+  batchControls: HTMLElement;
+  batchFolderBtn: HTMLButtonElement;
+  batchFilesBtn: HTMLButtonElement;
+  batchClearBtn: HTMLButtonElement;
+  batchFolderInput: HTMLInputElement;
+  batchFilesInput: HTMLInputElement;
+  batchFileList: HTMLElement;
+  batchProgressContainer: HTMLElement;
+  batchProgressBar: HTMLElement;
+  batchProgressText: HTMLElement;
+  batchCancelBtn: HTMLButtonElement;
+  batchDownloadBtn: HTMLButtonElement;
   overlayOptions: HTMLElement;
   customOverlayContainer: HTMLElement;
   customOverlayInput: HTMLInputElement;
@@ -127,7 +170,9 @@ const CONFIG: Config = {
     }
   },
   ACCEPTED_TYPES: ['image/png', 'image/jpeg', 'image/webp'],
-  MAX_FILE_SIZE: 5 * 1024 * 1024
+  MAX_FILE_SIZE: 5 * 1024 * 1024,
+  MAX_BATCH_FILES: 200,
+  MAX_BATCH_TOTAL_SIZE: 200 * 1024 * 1024
 };
 
 // ========================================
@@ -204,6 +249,66 @@ function validateImageFile(file: File): void {
   if (file.size > CONFIG.MAX_FILE_SIZE) {
     throw new Error(`File too large. Maximum: ${CONFIG.MAX_FILE_SIZE / 1024 / 1024}MB`);
   }
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to convert canvas to PNG'));
+      }, 'image/png');
+      return;
+    }
+    // Fallback for environments without canvas.toBlob
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const base64 = dataUrl.split(',')[1] ?? '';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      resolve(new Blob([bytes], { type: 'image/png' }));
+    } catch (error) {
+      reject(error instanceof Error ? error : new Error('Failed to convert canvas to PNG'));
+    }
+  });
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Output path inside the ZIP: preserves subfolders and the original file
+// name (only the extension becomes ".png"); collisions get a " (n)" suffix.
+function getBatchOutputPath(relativePath: string, used: Set<string>): string {
+  const clean = relativePath.replace(/\\/g, '/').replace(/^\//, '');
+  const slash = clean.lastIndexOf('/');
+  const dir = slash >= 0 ? clean.slice(0, slash + 1) : '';
+  const name = slash >= 0 ? clean.slice(slash + 1) : clean;
+  const stem = name.replace(/\.[^/.]+$/, '') || 'cover';
+
+  let candidate = `${dir}${stem}.png`;
+  let counter = 1;
+  while (used.has(candidate)) {
+    candidate = `${dir}${stem} (${counter}).png`;
+    counter++;
+  }
+  used.add(candidate);
+  return candidate;
+}
+
+function yieldToUi(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
 // ========================================
@@ -478,7 +583,12 @@ const State: AppState = {
   baseFile: null,
   selectedOverlay: 'DEFAULT',
   customOverlay: null,
-  resultCanvas: null
+  resultCanvas: null,
+  mode: 'single',
+  batchItems: [],
+  batchZipBlob: null,
+  batchProcessing: false,
+  batchCancelled: false
 };
 
 // ========================================
@@ -488,14 +598,31 @@ const State: AppState = {
 const Elements: DOMElements = {
   dropZone: document.getElementById('dropZone') as HTMLElement,
   dropZoneContent: document.getElementById('dropZoneContent') as HTMLElement,
+  dropZonePrompt: document.getElementById('dropZonePrompt') as HTMLElement,
+  dropHint: document.getElementById('dropHint') as HTMLElement,
   baseImageInput: document.getElementById('baseImageInput') as HTMLInputElement,
   browseBtn: document.getElementById('browseBtn') as HTMLButtonElement,
+  baseImageUrlGroup: document.getElementById('baseImageUrlGroup') as HTMLElement,
   baseImageUrlInput: document.getElementById('baseImageUrlInput') as HTMLInputElement,
   baseImageUrlBtn: document.getElementById('baseImageUrlBtn') as HTMLButtonElement,
   basePreviewContainer: document.getElementById('basePreviewContainer') as HTMLElement,
   basePreview: document.getElementById('basePreview') as HTMLImageElement,
   removeBaseBtn: document.getElementById('removeBaseBtn') as HTMLButtonElement,
   baseImageInfo: document.getElementById('baseImageInfo') as HTMLElement,
+  modeSingleBtn: document.getElementById('modeSingleBtn') as HTMLButtonElement,
+  modeBatchBtn: document.getElementById('modeBatchBtn') as HTMLButtonElement,
+  batchControls: document.getElementById('batchControls') as HTMLElement,
+  batchFolderBtn: document.getElementById('batchFolderBtn') as HTMLButtonElement,
+  batchFilesBtn: document.getElementById('batchFilesBtn') as HTMLButtonElement,
+  batchClearBtn: document.getElementById('batchClearBtn') as HTMLButtonElement,
+  batchFolderInput: document.getElementById('batchFolderInput') as HTMLInputElement,
+  batchFilesInput: document.getElementById('batchFilesInput') as HTMLInputElement,
+  batchFileList: document.getElementById('batchFileList') as HTMLElement,
+  batchProgressContainer: document.getElementById('batchProgressContainer') as HTMLElement,
+  batchProgressBar: document.getElementById('batchProgressBar') as HTMLElement,
+  batchProgressText: document.getElementById('batchProgressText') as HTMLElement,
+  batchCancelBtn: document.getElementById('batchCancelBtn') as HTMLButtonElement,
+  batchDownloadBtn: document.getElementById('batchDownloadBtn') as HTMLButtonElement,
   overlayOptions: document.getElementById('overlayOptions') as HTMLElement,
   customOverlayContainer: document.getElementById('customOverlayContainer') as HTMLElement,
   customOverlayInput: document.getElementById('customOverlayInput') as HTMLInputElement,
@@ -643,12 +770,410 @@ async function handleCustomOverlay(file: File): Promise<void> {
   }
 }
 
+const PLAY_ICON = `
+  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+  </svg>`;
+
+function getGenerateLabel(): string {
+  return State.mode === 'batch' ? 'Generate Batch & Download ZIP' : 'Generate 3D Cover';
+}
+
+function restoreGenerateButton(): void {
+  Elements.generateBtn.innerHTML = `${PLAY_ICON}<span>${getGenerateLabel()}</span>`;
+}
+
+function setGenerateBusy(label: string): void {
+  Elements.generateBtn.disabled = true;
+  Elements.generateBtn.innerHTML = `
+    <svg class="btn-icon spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+      <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
+    </svg>
+    <span>${label}</span>
+  `;
+}
+
+async function resolveOverlayImage(): Promise<HTMLImageElement | null> {
+  if (State.selectedOverlay === 'CUSTOM' && State.customOverlay) {
+    return State.customOverlay;
+  }
+  const overlayConfig = CONFIG.OVERLAYS[State.selectedOverlay];
+  if (!overlayConfig) return null;
+  try {
+    return await loadImage(overlayConfig.file);
+  } catch {
+    return null;
+  }
+}
+
 function checkGenerateReady(): void {
-  const ready = State.baseImage && (State.selectedOverlay || State.customOverlay);
+  const hasOverlay = !!(State.selectedOverlay || State.customOverlay);
+
+  if (State.mode === 'batch') {
+    const eligible = State.batchItems.filter(item => !item.invalid).length;
+    const ready = !State.batchProcessing && eligible > 0 && hasOverlay;
+    Elements.generateBtn.disabled = !ready;
+    Elements.generateHint.textContent = State.batchProcessing
+      ? 'Generating batch...'
+      : ready
+        ? `${eligible} image(s) ready to generate`
+        : 'Select a folder or images and an overlay to enable';
+    return;
+  }
+
+  const ready = State.baseImage && hasOverlay;
   Elements.generateBtn.disabled = !ready;
   Elements.generateHint.textContent = ready
     ? 'Ready to generate'
     : 'Select a base image and an overlay to enable';
+}
+
+function setMode(mode: AppMode): void {
+  State.mode = mode;
+  const isBatch = mode === 'batch';
+
+  Elements.modeSingleBtn?.classList.toggle('selected', !isBatch);
+  Elements.modeSingleBtn?.setAttribute('aria-pressed', String(!isBatch));
+  Elements.modeBatchBtn?.classList.toggle('selected', isBatch);
+  Elements.modeBatchBtn?.setAttribute('aria-pressed', String(isBatch));
+
+  Elements.baseImageUrlGroup?.classList.toggle('hidden', isBatch);
+  Elements.batchControls?.classList.toggle('hidden', !isBatch);
+  Elements.batchDownloadBtn?.classList.toggle('hidden', !isBatch);
+
+  Elements.browseBtn?.classList.toggle('hidden', isBatch);
+  Elements.dropZone.classList.toggle('drop-only', isBatch);
+
+  if (Elements.dropZonePrompt) {
+    Elements.dropZonePrompt.textContent = isBatch ? 'Drag a folder or images here' : 'Drag an image here or';
+  }
+  if (Elements.dropHint) {
+    Elements.dropHint.textContent = isBatch
+      ? 'PNG, JPG, WebP • Folder or multiple images'
+      : 'PNG, JPG, WebP • Recommended: 500x500px';
+  }
+
+  if (isBatch) {
+    Elements.dropZone.classList.remove('has-image');
+    Elements.dropZoneContent.classList.remove('hidden');
+    Elements.basePreviewContainer.classList.add('hidden');
+    Elements.baseImageInfo.classList.add('hidden');
+  } else if (State.baseImage) {
+    Elements.dropZone.classList.add('has-image');
+    Elements.dropZoneContent.classList.add('hidden');
+    Elements.basePreviewContainer.classList.remove('hidden');
+    Elements.baseImageInfo.classList.remove('hidden');
+  } else {
+    Elements.dropZone.classList.remove('has-image');
+    Elements.dropZoneContent.classList.remove('hidden');
+    Elements.basePreviewContainer.classList.add('hidden');
+    Elements.baseImageInfo.classList.add('hidden');
+  }
+
+  if (!State.batchProcessing) restoreGenerateButton();
+  checkGenerateReady();
+}
+
+// ========================================
+// Batch Mode
+// ========================================
+
+const BATCH_STATUS_LABELS: Record<BatchItemStatus, string> = {
+  pending: 'Pending',
+  processing: 'Processing...',
+  done: 'Done',
+  error: 'Error'
+};
+
+function renderBatchList(): void {
+  const list = Elements.batchFileList;
+  if (!list) return;
+  list.replaceChildren();
+
+  State.batchItems.forEach((item, index) => {
+    const row = document.createElement('div');
+    row.className = 'batch-file-row';
+
+    const name = document.createElement('span');
+    name.className = 'batch-file-name';
+    name.textContent = `${item.relativePath} • ${formatFileSize(item.file.size)}`;
+    name.title = item.relativePath;
+
+    const status = document.createElement('span');
+    status.className = `batch-file-status ${item.status}`;
+    status.textContent = item.status === 'error' && item.error
+      ? `Error: ${item.error}`
+      : BATCH_STATUS_LABELS[item.status];
+    status.title = item.error ?? '';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'batch-remove-btn';
+    removeBtn.textContent = '×';
+    removeBtn.title = 'Remove image';
+    removeBtn.setAttribute('aria-label', `Remove ${item.relativePath}`);
+    removeBtn.disabled = State.batchProcessing;
+    removeBtn.addEventListener('click', () => removeBatchItem(index));
+
+    row.append(name, status, removeBtn);
+    list.appendChild(row);
+  });
+
+  list.classList.toggle('hidden', State.batchItems.length === 0);
+}
+
+function removeBatchItem(index: number): void {
+  if (State.batchProcessing) return;
+  if (index < 0 || index >= State.batchItems.length) return;
+  State.batchItems.splice(index, 1);
+  // Any previously generated ZIP no longer matches the list
+  State.batchZipBlob = null;
+  if (Elements.batchDownloadBtn) Elements.batchDownloadBtn.disabled = true;
+  renderBatchList();
+  checkGenerateReady();
+}
+
+function updateBatchProgress(processed: number, total: number, text: string): void {
+  if (!Elements.batchProgressContainer) return;
+  Elements.batchProgressContainer.classList.toggle('hidden', total === 0);
+  const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
+  if (Elements.batchProgressBar) Elements.batchProgressBar.style.width = `${percent}%`;
+  if (Elements.batchProgressText) Elements.batchProgressText.textContent = text;
+}
+
+function handleBatchFiles(incoming: IncomingFile[]): void {
+  const sorted = [...incoming].sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+  const items: BatchItem[] = [];
+  let skipped = 0;
+  let ignored = 0;
+  let totalSize = 0;
+
+  for (const { file, relativePath } of sorted) {
+    if (file.name.startsWith('.') || !CONFIG.ACCEPTED_TYPES.includes(file.type)) {
+      skipped++;
+      continue;
+    }
+    if (items.filter(item => !item.invalid).length >= CONFIG.MAX_BATCH_FILES) {
+      ignored++;
+      continue;
+    }
+    if (totalSize + file.size > CONFIG.MAX_BATCH_TOTAL_SIZE) {
+      ignored++;
+      continue;
+    }
+    try {
+      validateImageFile(file);
+      items.push({ file, relativePath, status: 'pending' });
+      totalSize += file.size;
+    } catch (error) {
+      items.push({
+        file,
+        relativePath,
+        status: 'error',
+        invalid: true,
+        error: error instanceof Error ? error.message : 'Invalid file'
+      });
+    }
+  }
+
+  State.batchItems = items;
+  State.batchZipBlob = null;
+  if (Elements.batchDownloadBtn) Elements.batchDownloadBtn.disabled = true;
+  if (Elements.batchProgressContainer) Elements.batchProgressContainer.classList.add('hidden');
+  renderBatchList();
+  checkGenerateReady();
+
+  const valid = items.filter(item => !item.invalid).length;
+  const invalid = items.length - valid;
+  if (valid > 0) {
+    showToast(
+      `${valid} image(s) loaded${skipped > 0 ? `, ${skipped} ignored` : ''}${invalid > 0 ? `, ${invalid} invalid` : ''}`,
+      invalid > 0 || ignored > 0 ? 'warning' : 'success'
+    );
+  } else {
+    showToast(incoming.length === 0 ? 'No files found' : 'No valid images found in selection', 'warning');
+  }
+  if (ignored > 0) {
+    showToast(`Batch limits reached: ${ignored} file(s) ignored`, 'warning');
+  }
+}
+
+function clearBatch(): void {
+  State.batchItems = [];
+  State.batchZipBlob = null;
+  State.batchCancelled = false;
+  if (Elements.batchFolderInput) Elements.batchFolderInput.value = '';
+  if (Elements.batchFilesInput) Elements.batchFilesInput.value = '';
+  if (Elements.batchDownloadBtn) Elements.batchDownloadBtn.disabled = true;
+  if (Elements.batchProgressContainer) Elements.batchProgressContainer.classList.add('hidden');
+  if (Elements.batchCancelBtn) Elements.batchCancelBtn.classList.add('hidden');
+  renderBatchList();
+  checkGenerateReady();
+}
+
+interface DroppedEntry {
+  isFile: boolean;
+  isDirectory: boolean;
+  name: string;
+  fullPath: string;
+  file?: (success: (file: File) => void, error?: (err: unknown) => void) => void;
+  createReader?: () => {
+    readEntries: (success: (entries: DroppedEntry[]) => void, error?: (err: unknown) => void) => void;
+  };
+}
+
+async function collectDroppedFiles(dataTransfer: DataTransfer | null): Promise<IncomingFile[]> {
+  if (!dataTransfer) return [];
+
+  const entries = Array.from(dataTransfer.items ?? [])
+    .filter(item => item.kind === 'file')
+    .map(item => item.webkitGetAsEntry?.() as unknown as DroppedEntry | null)
+    .filter((entry): entry is DroppedEntry => !!entry);
+
+  if (entries.length === 0) {
+    return Array.from(dataTransfer.files).map(file => ({ file, relativePath: file.name }));
+  }
+
+  const collected: IncomingFile[] = [];
+
+  const walk = async (entry: DroppedEntry): Promise<void> => {
+    if (entry.isFile && entry.file) {
+      const file = await new Promise<File | null>(resolve => {
+        entry.file!(f => resolve(f), () => resolve(null));
+      });
+      if (file) {
+        collected.push({ file, relativePath: entry.fullPath.replace(/^\//, '') || file.name });
+      }
+      return;
+    }
+    if (entry.isDirectory && entry.createReader) {
+      const reader = entry.createReader();
+      const readBatch = () => new Promise<DroppedEntry[]>(resolve => {
+        reader.readEntries(batch => resolve(batch), () => resolve([]));
+      });
+      // readEntries may return partial batches; loop until it is exhausted
+      let batch = await readBatch();
+      while (batch.length > 0) {
+        for (const child of batch) await walk(child);
+        batch = await readBatch();
+      }
+    }
+  };
+
+  for (const entry of entries) await walk(entry);
+  return collected;
+}
+
+async function generateBatchHandler(): Promise<void> {
+  if (State.batchProcessing) return;
+
+  const eligible = State.batchItems.filter(item => !item.invalid);
+  if (eligible.length === 0) {
+    showToast('Select a folder or images first', 'warning');
+    return;
+  }
+
+  const overlayImg = await resolveOverlayImage();
+  if (!overlayImg) {
+    showToast('Failed to load overlay', 'error');
+    return;
+  }
+
+  State.batchProcessing = true;
+  State.batchCancelled = false;
+  State.batchZipBlob = null;
+  if (Elements.batchDownloadBtn) Elements.batchDownloadBtn.disabled = true;
+  if (Elements.batchCancelBtn) Elements.batchCancelBtn.classList.remove('hidden');
+  setGenerateBusy('Generating batch...');
+  checkGenerateReady();
+  for (const item of eligible) item.status = 'pending';
+  renderBatchList();
+
+  const zip = new JSZip();
+  const usedPaths = new Set<string>();
+  let success = 0;
+  let failed = 0;
+
+  try {
+    for (let i = 0; i < eligible.length; i++) {
+      if (State.batchCancelled) break;
+      const item = eligible[i];
+      item.status = 'processing';
+      renderBatchList();
+      updateBatchProgress(i, eligible.length, `Processing ${i + 1}/${eligible.length}: ${item.relativePath}`);
+      let fileUrl = '';
+      try {
+        fileUrl = URL.createObjectURL(item.file);
+        const img = await loadImage(fileUrl);
+        const resultCanvas = await generateCover(img, overlayImg);
+        const blob = await canvasToBlob(resultCanvas);
+        zip.file(getBatchOutputPath(item.relativePath, usedPaths), blob);
+        item.status = 'done';
+        item.error = undefined;
+        success++;
+      } catch (error) {
+        console.error(error);
+        item.status = 'error';
+        item.error = error instanceof Error ? error.message : 'Unknown error';
+        failed++;
+      } finally {
+        if (fileUrl) URL.revokeObjectURL(fileUrl);
+      }
+      renderBatchList();
+      updateBatchProgress(
+        i + 1,
+        eligible.length,
+        `${i + 1}/${eligible.length} • ${success} done • ${failed} error(s)`
+      );
+      await yieldToUi();
+    }
+
+    for (const item of State.batchItems) {
+      if (item.status === 'processing') item.status = 'pending';
+    }
+
+    if (success > 0) {
+      updateBatchProgress(eligible.length, eligible.length, 'Creating ZIP...');
+      const zipBlob = await zip.generateAsync({ type: 'blob' }, metadata => {
+        updateBatchProgress(
+          eligible.length,
+          eligible.length,
+          `Creating ZIP... ${metadata.percent.toFixed(0)}%`
+        );
+      });
+      State.batchZipBlob = zipBlob;
+      if (Elements.batchDownloadBtn) Elements.batchDownloadBtn.disabled = false;
+      downloadBlob(zipBlob, 'psx-covers-3d.zip');
+    }
+
+    if (State.batchCancelled) {
+      showToast(`Batch cancelled. ${success} cover(s) generated${failed > 0 ? `, ${failed} error(s)` : ''}.`, 'warning');
+    } else if (success > 0) {
+      showToast(
+        `${success} cover(s) generated${failed > 0 ? `, ${failed} error(s) skipped` : ''}. ZIP download started.`,
+        failed > 0 ? 'warning' : 'success'
+      );
+    } else {
+      showToast('No covers could be generated. See the errors in the list.', 'error');
+    }
+  } catch (error) {
+    console.error(error);
+    showToast('Error generating batch: ' + (error instanceof Error ? error.message : 'Unknown error'), 'error');
+  } finally {
+    State.batchProcessing = false;
+    State.batchCancelled = false;
+    if (Elements.batchCancelBtn) Elements.batchCancelBtn.classList.add('hidden');
+    renderBatchList();
+    restoreGenerateButton();
+    checkGenerateReady();
+  }
+}
+
+function downloadBatchZip(): void {
+  if (!State.batchZipBlob) return;
+  downloadBlob(State.batchZipBlob, 'psx-covers-3d.zip');
+  showToast('ZIP download started', 'success');
 }
 
 async function generateCoverHandler(): Promise<void> {
@@ -657,31 +1182,16 @@ async function generateCoverHandler(): Promise<void> {
     return;
   }
 
-  let overlayImg: HTMLImageElement;
-  if (State.selectedOverlay === 'CUSTOM' && State.customOverlay) {
-    overlayImg = State.customOverlay;
-  } else {
-    const overlayConfig = CONFIG.OVERLAYS[State.selectedOverlay];
-    if (!overlayConfig) {
-      showToast('Overlay not found', 'error');
-      return;
-    }
-    try {
-      overlayImg = await loadImage(overlayConfig.file);
-    } catch {
-      showToast('Failed to load overlay', 'error');
-      return;
-    }
+  const overlayImg = await resolveOverlayImage();
+  if (!overlayImg) {
+    showToast(
+      CONFIG.OVERLAYS[State.selectedOverlay] ? 'Failed to load overlay' : 'Overlay not found',
+      'error'
+    );
+    return;
   }
 
-  Elements.generateBtn.disabled = true;
-  Elements.generateBtn.innerHTML = `
-    <svg class="btn-icon spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
-      <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
-    </svg>
-    <span>Generating...</span>
-  `;
+  setGenerateBusy('Generating...');
 
   try {
     const resultCanvas = await generateCover(State.baseImage, overlayImg);
@@ -700,12 +1210,7 @@ async function generateCoverHandler(): Promise<void> {
     console.error(error);
     showToast('Error generating cover: ' + (error instanceof Error ? error.message : 'Unknown error'), 'error');
   } finally {
-    Elements.generateBtn.innerHTML = `
-      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-      </svg>
-      <span>Generate 3D Cover</span>
-    `;
+    restoreGenerateButton();
     checkGenerateReady();
   }
 }
@@ -731,6 +1236,10 @@ function resetApp(): void {
   State.selectedOverlay = 'DEFAULT';
   State.customOverlay = null;
   State.resultCanvas = null;
+  State.batchItems = [];
+  State.batchZipBlob = null;
+  State.batchCancelled = true;
+  State.batchProcessing = false;
 
   Elements.dropZone.classList.remove('has-image');
   Elements.dropZoneContent.classList.remove('hidden');
@@ -744,8 +1253,15 @@ function resetApp(): void {
   Elements.customOverlayInput.value = '';
   Elements.resultPanel.classList.add('hidden');
 
+  if (Elements.batchFolderInput) Elements.batchFolderInput.value = '';
+  if (Elements.batchFilesInput) Elements.batchFilesInput.value = '';
+  if (Elements.batchDownloadBtn) Elements.batchDownloadBtn.disabled = true;
+  if (Elements.batchProgressContainer) Elements.batchProgressContainer.classList.add('hidden');
+  if (Elements.batchCancelBtn) Elements.batchCancelBtn.classList.add('hidden');
+  renderBatchList();
+
   initOverlayOptions();
-  checkGenerateReady();
+  setMode('single');
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -756,6 +1272,9 @@ function resetApp(): void {
 
 function setupEventListeners(): void {
   Elements.dropZone.addEventListener('click', (e: MouseEvent) => {
+    // In batch mode the drop zone is drag-only; folder/image selection
+    // is done by the dedicated buttons below it.
+    if (State.mode === 'batch') return;
     const target = e.target as HTMLElement;
     if (target === Elements.dropZone || target === Elements.dropZoneContent ||
         target.closest('.drop-zone-content') || target === Elements.browseBtn) {
@@ -765,6 +1284,7 @@ function setupEventListeners(): void {
 
   Elements.browseBtn.addEventListener('click', (e: MouseEvent) => {
     e.stopPropagation();
+    if (State.mode === 'batch') return;
     Elements.baseImageInput.click();
   });
 
@@ -773,6 +1293,38 @@ function setupEventListeners(): void {
     if (target.files?.[0]) {
       handleBaseImageFile(target.files[0]);
     }
+  });
+
+  Elements.modeSingleBtn?.addEventListener('click', () => setMode('single'));
+  Elements.modeBatchBtn?.addEventListener('click', () => setMode('batch'));
+
+  Elements.batchFolderBtn?.addEventListener('click', () => Elements.batchFolderInput?.click());
+  Elements.batchFilesBtn?.addEventListener('click', () => Elements.batchFilesInput?.click());
+  Elements.batchClearBtn?.addEventListener('click', () => {
+    if (!State.batchProcessing) clearBatch();
+  });
+  Elements.batchCancelBtn?.addEventListener('click', () => {
+    State.batchCancelled = true;
+  });
+  Elements.batchDownloadBtn?.addEventListener('click', downloadBatchZip);
+
+  Elements.batchFolderInput?.addEventListener('change', (e: Event) => {
+    const target = e.target as HTMLInputElement;
+    if (target.files) {
+      handleBatchFiles(Array.from(target.files).map(file => ({
+        file,
+        relativePath: file.webkitRelativePath || file.name
+      })));
+    }
+    target.value = '';
+  });
+
+  Elements.batchFilesInput?.addEventListener('change', (e: Event) => {
+    const target = e.target as HTMLInputElement;
+    if (target.files) {
+      handleBatchFiles(Array.from(target.files).map(file => ({ file, relativePath: file.name })));
+    }
+    target.value = '';
   });
 
   Elements.baseImageUrlBtn.addEventListener('click', () => {
@@ -801,7 +1353,8 @@ function setupEventListeners(): void {
 
   ['dragenter', 'dragover'].forEach(eventName => {
     Elements.dropZone.addEventListener(eventName, () => {
-      if (!State.baseImage) Elements.dropZone.classList.add('drag-over');
+      const canDrop = State.mode === 'batch' ? !State.batchProcessing : !State.baseImage;
+      if (canDrop) Elements.dropZone.classList.add('drag-over');
     }, false);
   });
 
@@ -812,6 +1365,17 @@ function setupEventListeners(): void {
   });
 
   Elements.dropZone.addEventListener('drop', (e: DragEvent) => {
+    if (State.mode === 'batch') {
+      if (State.batchProcessing) return;
+      collectDroppedFiles(e.dataTransfer).then(collected => {
+        if (collected.length > 0) {
+          handleBatchFiles(collected);
+        } else {
+          showToast('No files found in the dropped folder', 'warning');
+        }
+      }).catch(() => showToast('Failed to read the dropped folder', 'error'));
+      return;
+    }
     if (!State.baseImage && e.dataTransfer?.files[0]) {
       handleBaseImageFile(e.dataTransfer.files[0]);
     }
@@ -833,19 +1397,34 @@ function setupEventListeners(): void {
     }
   });
 
-  Elements.generateBtn.addEventListener('click', generateCoverHandler);
+  Elements.generateBtn.addEventListener('click', () => {
+    if (State.mode === 'batch') {
+      generateBatchHandler();
+    } else {
+      generateCoverHandler();
+    }
+  });
   Elements.downloadBtn.addEventListener('click', downloadResult);
   Elements.newBtn.addEventListener('click', resetApp);
 
   document.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
+      if (State.batchProcessing) {
+        State.batchCancelled = true;
+        showToast('Cancelling after the current image...', 'info');
+        return;
+      }
       if (!Elements.resultPanel.classList.contains('hidden')) {
         resetApp();
       }
     }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       if (!Elements.generateBtn.disabled) {
-        generateCoverHandler();
+        if (State.mode === 'batch') {
+          generateBatchHandler();
+        } else {
+          generateCoverHandler();
+        }
       }
     }
   });
@@ -858,7 +1437,7 @@ function setupEventListeners(): void {
 function init(): void {
   initOverlayOptions();
   setupEventListeners();
-  checkGenerateReady();
+  setMode('single');
 
   Object.values(CONFIG.OVERLAYS).forEach(overlay => {
     const img = new Image();
@@ -905,6 +1484,15 @@ export {
   resetApp,
   initOverlayOptions,
   setupEventListeners,
+  setMode,
+  handleBatchFiles,
+  removeBatchItem,
+  clearBatch,
+  collectDroppedFiles,
+  generateBatchHandler,
+  downloadBatchZip,
+  getBatchOutputPath,
+  canvasToBlob,
   Elements,
 };
 

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
+### Added
+- **Batch mode**: convert a whole folder of covers at once and download everything as a single ZIP file
+- Select a folder, multiple images, or drag and drop a folder or images
+- Converted covers keep the original folder structure and file names, with no suffix added
+- See the progress of each image and remove individual images from the list with the **×** button before converting
+- Cancel an ongoing batch conversion at any time
+- **Download ZIP** button below **Generate**: click **Generate** to convert everything again, or **Download ZIP** to download the covers that were already converted
+
+### Changed
+- In batch mode, the drop area is only for dragging files — use the **Select folder** and **Select images** buttons to browse for files
+- Remove `v` prefix from version tag links
+
 ## [1.0.5] - 2026-12-30
 
 ### Added
@@ -65,11 +79,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shortcuts: Ctrl/Cmd + Enter (generate), Escape (reset)
 - GitHub Pages support
 
-[Unreleased]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.5...HEAD
-[1.0.5]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.4...v1.0.5
-[1.0.4]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.3...v1.0.4
-[1.0.3]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.2...v1.0.3
-[1.0.2]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/RenanMsV/psx-cover-2d-to-3d/releases/tag/v1.0.0
+[Unreleased]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.0.5...1.1.0
+[1.0.5]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.0.4...1.0.5
+[1.0.4]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.0.3...1.0.4
+[1.0.3]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.0.2...1.0.3
+[1.0.2]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.0.1...1.0.2
+[1.0.1]: https://github.com/RenanMsV/psx-cover-2d-to-3d/compare/1.0.0...1.0.1
+[1.0.0]: https://github.com/RenanMsV/psx-cover-2d-to-3d/releases/tag/1.0.0
 [SemVer]: https://semver.org

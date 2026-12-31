@@ -20,14 +20,18 @@
             <!-- Base image upload section -->
             <section class="panel" id="base-image-panel">
                 <h2>1. Base Image (500x500)</h2>
+                <div class="mode-toggle" role="group" aria-label="Mode">
+                    <button type="button" id="modeSingleBtn" class="mode-btn selected" aria-pressed="true">Single image</button>
+                    <button type="button" id="modeBatchBtn" class="mode-btn" aria-pressed="false">Batch (folder)</button>
+                </div>
                 <div class="drop-zone" id="dropZone">
                     <input type="file" id="baseImageInput" accept="image/*" hidden>
                     <div class="drop-zone-content" id="dropZoneContent">
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
                         </svg>
-                        <p>Drag an image here or <button type="button" id="browseBtn">click to select</button></p>
-                        <span class="hint">PNG, JPG, WebP • Recommended: 500x500px</span>
+                        <p><span id="dropZonePrompt">Drag an image here or</span> <button type="button" id="browseBtn">click to select</button></p>
+                        <span class="hint" id="dropHint">PNG, JPG, WebP • Recommended: 500x500px</span>
                     </div>
                     <div class="preview-container hidden" id="basePreviewContainer">
                         <img id="basePreview" alt="Base image preview">
@@ -40,7 +44,25 @@
                     </div>
                 </div>
                 <div class="image-info hidden" id="baseImageInfo"></div>
-                <div class="url-input-group">
+                <div id="batchControls" class="batch-controls hidden">
+                    <div class="batch-actions">
+                        <button type="button" id="batchFolderBtn" class="btn-secondary">Select folder</button>
+                        <button type="button" id="batchFilesBtn" class="btn-secondary">Select images</button>
+                        <button type="button" id="batchClearBtn" class="btn-secondary">Clear</button>
+                    </div>
+                    <input type="file" id="batchFolderInput" accept="image/*" webkitdirectory hidden>
+                    <input type="file" id="batchFilesInput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+                    <p class="hint">The whole folder is processed with the selected cover style. Subfolders are preserved in the ZIP.</p>
+                    <div id="batchFileList" class="batch-file-list hidden"></div>
+                    <div id="batchProgressContainer" class="hidden">
+                        <div class="batch-progress"><div id="batchProgressBar" class="batch-progress-bar"></div></div>
+                        <p id="batchProgressText" class="hint"></p>
+                    </div>
+                    <div class="batch-actions">
+                        <button type="button" id="batchCancelBtn" class="btn-secondary hidden">Cancel</button>
+                    </div>
+                </div>
+                <div class="url-input-group" id="baseImageUrlGroup">
                     <label for="baseImageUrlInput" class="url-label">Or load from a link:</label>
                     <input type="url" id="baseImageUrlInput" placeholder="https://example.com/cover.png" aria-label="Image URL">
                     <button type="button" class="btn-primary" id="baseImageUrlBtn">Load from URL</button>
@@ -71,6 +93,7 @@
                     </svg>
                     <span>Generate 3D Cover</span>
                 </button>
+                <button type="button" id="batchDownloadBtn" class="btn-secondary hidden" disabled>Download ZIP</button>
                 <p class="generate-hint" id="generateHint">Select a base image and an overlay to enable</p>
             </section>
         </main>

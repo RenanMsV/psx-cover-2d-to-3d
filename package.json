@@ -1,6 +1,6 @@
 {
   "name": "psxcovers",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "Convert your PSX cover from 2D to 3D",
   "type": "module",
   "scripts": {
@@ -31,5 +31,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2"
   }
 }

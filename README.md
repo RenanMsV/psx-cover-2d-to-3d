@@ -45,7 +45,6 @@ PROJECT_FOLDER/
 
 ### With npm (recommended - hot reload)
 ```bash
-cd html_only
 npm install          # First time only
 npm run dev          # Starts at http://localhost:8080 with HMR
 ```
@@ -88,21 +87,50 @@ Then in **Settings > Pages**: Source → **Deploy from branch** → Branch: `mai
 Create `.github/workflows/deploy.yml`:
 ```yaml
 name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
-  build-deploy:
+  deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '24', cache: 'npm' }
-      - run: npm ci && npm run build
-      - uses: peaceiris/actions-gh-pages@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate production build
+        run: npm run build
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
+          destination_dir: .
+          keep_files: false
+          commit_message: "Deploy: ${{ github.event.head_commit.message }} [skip ci]"
 ```
 
 ### Option C: Project site at root
@@ -195,7 +223,7 @@ const resultCanvas = await PSXCovers.generateCover(baseImg, overlayImg);
 
 ## 📦 Adding New Overlays
 
-1. Add PNG file to `overlays/new_overlay.png`
+1. Add PNG file to `public/overlays/new_overlay.png`
 2. Edit `app.js` - `CONFIG.OVERLAYS` section:
    ```javascript
    NEW_OVERLAY: {
@@ -209,7 +237,7 @@ const resultCanvas = await PSXCovers.generateCover(baseImg, overlayImg);
 
 | Problem | Solution |
 |---------|----------|
-| Image won't load | Check CORS - use local server (`./serve.sh`), don't open `index.html` directly |
+| Image won't load | Check CORS - use local server (`npm run dev`), don't open `index.html` directly |
 | Overlay doesn't appear | Verify PNG has alpha channel (transparency) |
 | Weird result | Base image should be square (500×500 ideal) |
 | Memory error | Images too large - 5MB limit |
@@ -220,7 +248,7 @@ MIT - Free for personal and commercial use.
 
 ## 🙏 Credits
 
-- Original Python script: **RenanMsV**
+- Original Python script: [**RenanMsV**](https://github.com/xlenore/psx-covers/pull/154)
 - Web Port: Pure Canvas API implementation
 - Overlays: PSX Community
 

@@ -331,6 +331,140 @@ body {
 }
 
 /* ========================================
+   Mode Toggle & Batch
+   ======================================== */
+
+.mode-toggle {
+    display: flex;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+}
+
+.mode-btn {
+    flex: 1;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.mode-btn:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+}
+
+.mode-btn.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-bg);
+    color: var(--color-text);
+}
+
+.drop-zone.drop-only {
+    cursor: default;
+}
+
+.batch-actions {
+    display: flex;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+    margin-top: var(--space-md);
+}
+
+.btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.batch-file-list {
+    margin-top: var(--space-md);
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.batch-file-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+}
+
+.batch-file-row:last-child {
+    border-bottom: none;
+}
+
+.batch-file-name {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    color: var(--color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.batch-remove-btn {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-subtle);
+    font-size: var(--text-lg);
+    line-height: 1;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.batch-remove-btn:hover:not(:disabled) {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+
+.batch-remove-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.batch-file-status {
+    flex-shrink: 0;
+    color: var(--color-text-subtle);
+}
+
+.batch-file-status.done { color: var(--color-success); }
+.batch-file-status.error { color: var(--color-danger); }
+.batch-file-status.processing { color: var(--color-primary); }
+
+.batch-progress {
+    height: 8px;
+    margin-top: var(--space-md);
+    background: var(--color-bg-hover);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.batch-progress-bar {
+    height: 100%;
+    width: 0;
+    background: var(--color-primary);
+    transition: width var(--transition-base);
+}
+
+/* ========================================
    Overlay Options
    ======================================== */
 
@@ -696,6 +830,7 @@ button:focus-visible,
 input:focus-visible,
 a:focus-visible,
 .overlay-option:focus-visible,
+.mode-btn:focus-visible,
 .drop-zone:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;

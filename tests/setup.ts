@@ -116,14 +116,31 @@ function createMockElements() {
   const elements = {
     dropZone: document.createElement('div'),
     dropZoneContent: document.createElement('div'),
+    dropZonePrompt: document.createElement('span'),
+    dropHint: document.createElement('span'),
     baseImageInput: document.createElement('input'),
     browseBtn: document.createElement('button'),
+    baseImageUrlGroup: document.createElement('div'),
     baseImageUrlInput: document.createElement('input'),
     baseImageUrlBtn: document.createElement('button'),
     basePreviewContainer: document.createElement('div'),
     basePreview: document.createElement('img'),
     removeBaseBtn: document.createElement('button'),
     baseImageInfo: document.createElement('div'),
+    modeSingleBtn: document.createElement('button'),
+    modeBatchBtn: document.createElement('button'),
+    batchControls: document.createElement('div'),
+    batchFolderBtn: document.createElement('button'),
+    batchFilesBtn: document.createElement('button'),
+    batchClearBtn: document.createElement('button'),
+    batchFolderInput: document.createElement('input'),
+    batchFilesInput: document.createElement('input'),
+    batchFileList: document.createElement('div'),
+    batchProgressContainer: document.createElement('div'),
+    batchProgressBar: document.createElement('div'),
+    batchProgressText: document.createElement('p'),
+    batchCancelBtn: document.createElement('button'),
+    batchDownloadBtn: document.createElement('button'),
     overlayOptions: document.createElement('div'),
     customOverlayContainer: document.createElement('div'),
     customOverlayInput: document.createElement('input'),
@@ -142,14 +159,31 @@ function createMockElements() {
   // Set IDs for querySelector
   elements.dropZone.id = 'dropZone';
   elements.dropZoneContent.id = 'dropZoneContent';
+  elements.dropZonePrompt.id = 'dropZonePrompt';
+  elements.dropHint.id = 'dropHint';
   elements.baseImageInput.id = 'baseImageInput';
   elements.browseBtn.id = 'browseBtn';
+  elements.baseImageUrlGroup.id = 'baseImageUrlGroup';
   elements.baseImageUrlInput.id = 'baseImageUrlInput';
   elements.baseImageUrlBtn.id = 'baseImageUrlBtn';
   elements.basePreviewContainer.id = 'basePreviewContainer';
   elements.basePreview.id = 'basePreview';
   elements.removeBaseBtn.id = 'removeBaseBtn';
   elements.baseImageInfo.id = 'baseImageInfo';
+  elements.modeSingleBtn.id = 'modeSingleBtn';
+  elements.modeBatchBtn.id = 'modeBatchBtn';
+  elements.batchControls.id = 'batchControls';
+  elements.batchFolderBtn.id = 'batchFolderBtn';
+  elements.batchFilesBtn.id = 'batchFilesBtn';
+  elements.batchClearBtn.id = 'batchClearBtn';
+  elements.batchFolderInput.id = 'batchFolderInput';
+  elements.batchFilesInput.id = 'batchFilesInput';
+  elements.batchFileList.id = 'batchFileList';
+  elements.batchProgressContainer.id = 'batchProgressContainer';
+  elements.batchProgressBar.id = 'batchProgressBar';
+  elements.batchProgressText.id = 'batchProgressText';
+  elements.batchCancelBtn.id = 'batchCancelBtn';
+  elements.batchDownloadBtn.id = 'batchDownloadBtn';
   elements.overlayOptions.id = 'overlayOptions';
   elements.customOverlayContainer.id = 'customOverlayContainer';
   elements.customOverlayInput.id = 'customOverlayInput';
